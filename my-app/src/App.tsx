@@ -1,27 +1,48 @@
-import React, { useEffect } from "react";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
-import LoginPage from "./components/LoginPage";
-import PatientPage from "./components/PatientPage";
+import React from 'react';
+import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { AuthProvider, useAuth } from './context/AuthContext';
+import LoginPage from './pages/LoginPage';
+import PatientDashboard from './pages/PatientDashboard';
+import DoctorDashboard from './pages/DoctorDashboard';
+import GovernmentDashboard from './pages/GovernmentDashboard';
+import ProtectedRoute from './components/ProtectedRoute';
 
-function injectStyles() {
-  const css = `
-  body{font-family:Inter, sans-serif;margin:0;background:#f7fafc}
-  .topbar{background:#e07b1f;padding:12px 20px;color:#fff;font-weight:600}
-  `;
-  const s = document.createElement("style");
-  s.innerHTML = css;
-  document.head.appendChild(s);
-}
+function AppRoutes() {
+  const { user } = useAuth();
 
-export default function App() {
-  useEffect(() => injectStyles(), []);
   return (
-    <BrowserRouter>
-      <div className="topbar">ABHA Mock — Patient Viewer</div>
-      <Routes>
-        <Route path="/" element={<LoginPage />} />
-        <Route path="/patient" element={<PatientPage />} />
-      </Routes>
-    </BrowserRouter>
+    <Routes>
+      <Route path="/login" element={!user ? <LoginPage /> : <Navigate to={`/${user.role}`} />} />
+      <Route path="/patient" element={
+        <ProtectedRoute allowedRoles={['patient']}>
+          <PatientDashboard />
+        </ProtectedRoute>
+      } />
+      <Route path="/doctor" element={
+        <ProtectedRoute allowedRoles={['doctor']}>
+          <DoctorDashboard />
+        </ProtectedRoute>
+      } />
+      <Route path="/government" element={
+        <ProtectedRoute allowedRoles={['government']}>
+          <GovernmentDashboard />
+        </ProtectedRoute>
+      } />
+      <Route path="/" element={<Navigate to="/login" />} />
+    </Routes>
   );
 }
+
+function App() {
+  return (
+    <AuthProvider>
+      <Router>
+        <div className="min-h-screen bg-gray-50">
+          <AppRoutes />
+        </div>
+      </Router>
+    </AuthProvider>
+  );
+}
+
+export default App;
